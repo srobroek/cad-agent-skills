@@ -1,23 +1,42 @@
-name: Static checks
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+---
+# Thin caller of srobroek/ci-workflows plus the three bespoke static-check jobs below.
+# srobroek is a personal account with no runner pool: every job runs GitHub-hosted.
+# The required status check is "ci-gate / verdict".
+name: ci
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Weekly: a full run that also refreshes the caches (small repository, X16).
+  schedule:
+    - cron: "29 2 * * 1"
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
-# The step bodies below are shared verbatim with .gitlab-ci.yml; change both together.
-# The three jobs run concurrently and do not depend on each other.
+# A new push cancels the pull request's older run; scheduled and manual runs are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Local jobs: schemas, markdown and links check this repository's own fixtures, frontmatter and
+# link rules; no shared block covers them. Their step bodies are shared verbatim with
+# .gitlab-ci.yml; change both together. They stay on ubuntu-24.04-arm (their pinned uv and lychee
+# binaries are aarch64). The three jobs run concurrently and do not depend on each other.
 jobs:
   schemas:
     name: Inventory, schemas and fixtures
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
     timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -391,11 +410,16 @@ jobs:
 
   markdown:
     name: Markdown lint and frontmatter
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
     timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -457,11 +481,16 @@ jobs:
 
   links:
     name: Local Markdown links
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
     timeout-minutes: 5
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install pinned lychee
         shell: bash
@@ -479,3 +508,52 @@ jobs:
         shell: bash
         run: |
           lychee --config lychee.toml '**/*.md'
+
+  # YAML lint and schema validation of the config files, .gitlab-ci.yml included (the config part).
+  # examples/ and full/ hold CAD data that the schemas job validates; fixtures hold invalid YAML on purpose.
+  lint:
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    permissions:
+      contents: read
+    uses: srobroek/ci-workflows/.github/workflows/lint.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    with:
+      parts: '["config"]'
+      config: '{"exclude": "archive/**,**/fixtures/**,**/node_modules/**,examples/**,full/**"}'
+      cache: true
+
+  security:
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    permissions:
+      contents: read
+      actions: read
+    uses: srobroek/ci-workflows/.github/workflows/security.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    with:
+      sarif: false
+      cache: true
+
+  supply-chain:
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    permissions:
+      contents: read
+    uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    with:
+      sarif: false
+      cache: true
+
+  secrets:
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    permissions:
+      contents: read
+    uses: srobroek/ci-workflows/.github/workflows/secrets-scan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    with:
+      sarif: false
+
+  # The only required check. It fails on a draft and unless every job above succeeded.
+  ci-gate:
+    if: ${{ always() }}
+    needs: [schemas, markdown, links, lint, security, supply-chain, secrets]
+    permissions: {}
+    uses: srobroek/ci-workflows/.github/workflows/ci-gate.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    with:
+      needs: ${{ toJSON(needs) }}
+      plan-adapter: none
