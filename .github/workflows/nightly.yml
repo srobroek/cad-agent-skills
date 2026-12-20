@@ -23,6 +23,7 @@ jobs:
     uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     with:
       mode: full
+      zizmor-online: true # the online audits cost REST calls: nightly only
       sarif: true
       cache: true
 
@@ -59,9 +60,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { artifact: sarif-supply-chain, category: supply-chain }
-          - { artifact: sarif-security, category: security }
-          - { artifact: sarif-secrets-scan, category: secrets-scan }
+          - artifact: sarif-supply-chain
+            category: supply-chain
+          - artifact: sarif-security
+            category: security
+          - artifact: sarif-secrets-scan
+            category: secrets-scan
     permissions:
       contents: read
       security-events: write
