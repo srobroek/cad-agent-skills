@@ -41,7 +41,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12.12"
+          python-version: "3.15.3"
 
       - name: Install pinned uv
         shell: bash
@@ -424,7 +424,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.21.1"
+          node-version: "22.24.0"
 
       # The repository has no package manifest, so setup-node's built-in cache has no lockfile to key on.
       # The key names every pinned npm package; changing a pin starts a fresh cache.
