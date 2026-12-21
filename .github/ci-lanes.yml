@@ -1,0 +1,24 @@
+# Lane file read by actions/plan in .github/workflows/static.yml (docs/plan.md in sjors-agentic/ci-workflows).
+---
+# fixtures: the validator phases (metaschemas, fixtures, templates, layout, host profiles, examples, regressions).
+# Prose never feeds them: Markdown is linted by the markdown and frontmatter checks. The three always-on equality
+# checks (version, license, lite disclosure) need no validator and run on every change. Every other changed path
+# (schemas, fixtures, layout, manifests, workflows, this file) selects the lane, so an unmapped path runs the full set.
+# The last glob that matches a path wins: the hw trees are re-included because their layout check reads every file in them.
+lanes:
+  fixtures:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!LICENSE"
+      - "!NOTICE"
+      - "!full/LICENSE"
+      - "!full/NOTICE"
+      - "examples/*/hw/**"
+      - "full/skills/cad-record/assets/project-template*/hw/**"
+# The merge queue, nightly, manual and push runs validate everything.
+force:
+  merge_group: all
+  schedule: all
+  workflow_dispatch: all
+  push: all
