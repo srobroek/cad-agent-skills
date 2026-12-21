@@ -3,7 +3,8 @@
 # The static checks of this repository, called by ci.yml (pull requests, the merge queue) and nightly.yml.
 # schemas and frontmatter check this repository's own fixtures and frontmatter rules, which no shared block
 # covers; their step bodies are shared verbatim with .gitlab-ci.yml (change both together). lint is the shared
-# config, markdown and links checks. The three jobs run concurrently and do not depend on each other.
+# config, markdown and links checks; frontmatter also covers the Markdown the shared lint skips. The three jobs run concurrently
+# and do not depend on each other.
 name: static
 
 on:
@@ -490,6 +491,44 @@ jobs:
           # .remarkrc.yaml at the repository root resolves these plugins from ./node_modules.
           npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund remark-cli@12.0.1 remark@15.0.1 remark-frontmatter@5.0.0 remark-lint-frontmatter-schema@3.15.4
           ./node_modules/.bin/remark --frail --quiet --no-stdout "${markdown_files[@]}"
+
+      # The shared lint job skips the vendor, testdata and .specify trees (v3 ecosystems.py VENDORED_DIRS), but the checks it replaced
+      # covered every tracked Markdown file. These steps keep that coverage: they run only when such a file is tracked.
+      - name: List Markdown under skipped trees
+        id: skipped
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files -z -- '*.md' | { grep -zE '(^|/)(vendor|testdata|\.specify)/' || true; } > "$RUNNER_TEMP/skipped-markdown.list"
+          if [[ -s "$RUNNER_TEMP/skipped-markdown.list" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lint Markdown under skipped trees
+        if: ${{ steps.skipped.outputs.found == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < "$RUNNER_TEMP/skipped-markdown.list"
+          # Same pin as the shared lint job (MARKDOWNLINT_CLI2_VERSION); a leading ':' makes each path literal.
+          npm exec --yes --package=markdownlint-cli2@0.25.0 -- markdownlint-cli2 --no-globs "${files[@]/#/:}"
+
+      - name: Install lychee
+        if: ${{ steps.skipped.outputs.found == 'true' }}
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: lychee@0.24.2
+          fallback: none
+
+      - name: Check links under skipped trees
+        if: ${{ steps.skipped.outputs.found == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < "$RUNNER_TEMP/skipped-markdown.list"
+          lychee --no-progress --config lychee.toml --root-dir "$PWD" -- "${files[@]}"
 
   # Shared lint: YAML lint and schema validation of the config files, .gitlab-ci.yml included (the config part),
   # then markdownlint-cli2 over the tracked Markdown and lychee over its local links. lychee.toml makes the links

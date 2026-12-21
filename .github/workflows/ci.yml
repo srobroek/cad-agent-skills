@@ -18,9 +18,9 @@ on:
 
 permissions: {}
 
-# A new push cancels the pull request's older run; manual runs and queue runs are never cancelled.
+# A new push cancels the pull request's older run. Any other event gets its own group and is never cancelled.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.event.pull_request.number && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}-{1}-{2}', github.event_name, github.sha, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -46,6 +46,8 @@ jobs:
       contents: read
     uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     with:
+      # The queue audits in full: in auto mode a group with no dependency file audits nothing.
+      mode: ${{ github.event_name == 'merge_group' && 'full' || 'auto' }}
       sarif: false
       cache: true
 
