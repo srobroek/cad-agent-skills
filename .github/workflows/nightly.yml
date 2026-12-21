@@ -1,8 +1,10 @@
 # Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 ---
-# Nightly and on demand: the full supply-chain audit, the security scan, the whole-history secret
-# scan and CodeQL (the shared codeql.yml refuses other events). Every SARIF artifact goes to code
-# scanning. There is no heavy tier: the static checks in ci.yml take about a minute.
+# Nightly and on demand: the full static checks (static.yml, every fixture validator on), the full
+# supply-chain audit, the security scan, the whole-history secret scan and CodeQL (the shared
+# codeql.yml refuses other events). Every SARIF artifact goes to code scanning. There is no heavy
+# tier: the static checks take about a minute. Each caching workflow runs once here, so the default
+# branch's caches stay fresh for pull requests.
 name: nightly
 
 on:
@@ -17,10 +19,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  static:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/static.yml
+
   supply-chain:
     permissions:
       contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@51c40a2dbe3460dab1a023b5551ab0dbb2f9285b # v1.9.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     with:
       mode: full
       zizmor-online: true # the online audits cost REST calls: nightly only
@@ -31,7 +38,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@51c40a2dbe3460dab1a023b5551ab0dbb2f9285b # v1.9.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     with:
       sarif: true
       cache: true
@@ -39,7 +46,7 @@ jobs:
   secrets:
     permissions:
       contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@51c40a2dbe3460dab1a023b5551ab0dbb2f9285b # v1.9.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     with:
       sarif: true
 
@@ -48,7 +55,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/codeql.yml@51c40a2dbe3460dab1a023b5551ab0dbb2f9285b # v1.9.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/codeql.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     with:
       languages: '["actions"]'
       cache: true
@@ -70,7 +77,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/sarif-upload.yml@51c40a2dbe3460dab1a023b5551ab0dbb2f9285b # v1.9.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/sarif-upload.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     with:
       artifact-name: ${{ matrix.artifact }}
       category-prefix: ${{ matrix.category }}

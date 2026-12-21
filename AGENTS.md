@@ -53,9 +53,11 @@ frontmatter versions together; `metadata.plugin` matches the manifest name. The 
 ## Validation
 
 Run focused checks for each change; CI is the repository-wide static matrix.
-`.github/workflows/ci.yml` and `.gitlab-ci.yml` run the same step bodies; edit
-both together. CI needs bash 4.3 or later (`wait -n`). From the repository root, the pinned
-commands are:
+`.github/workflows/static.yml` and `.gitlab-ci.yml` run the same step bodies for the schema
+and frontmatter checks; edit both together. The Markdown lint and link checks differ by
+provider: GitHub runs them through the shared `lint.yml` (markdownlint-cli2 0.25.0), GitLab
+runs its own steps (markdownlint-cli2 0.24.0). CI needs bash 4.3 or later (`wait -n`). From
+the repository root, the pinned commands are:
 
 ```sh
 uv tool install check-jsonschema==0.39.0
@@ -67,6 +69,7 @@ check-jsonschema --schemafile full/skills/cad-record/schemas/<root>.schema.json 
 # A regression case must also print its expected-errors.yaml substring:
 check-jsonschema --verbose --schemafile full/skills/cad-record/schemas/<root>.schema.json examples/regressions/invalid/<root>/<case>
 check-jsonschema --schemafile full/schemas/authoring/expected-obligations.schema.json examples/*/expected-obligations.yaml
+# markdownlint-cli2 0.24.0 reproduces GitLab; use 0.25.0 to reproduce GitHub.
 npm exec --yes --package=markdownlint-cli2@0.24.0 -- markdownlint-cli2 '**/*.md'
 npm install --no-save --ignore-scripts --no-package-lock remark-cli@12.0.1 remark@15.0.1 remark-frontmatter@5.0.0 remark-lint-frontmatter-schema@3.15.4
 ./node_modules/.bin/remark --frail --quiet --no-stdout full/skills/*/SKILL.md full/agents/*.md full/harness/{claude,opencode}/agents/*.md

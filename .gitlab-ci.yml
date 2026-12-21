@@ -3,7 +3,8 @@ image: python:3.15.2-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f
 stages:
   - test
 
-# The script bodies below are shared verbatim with .github/workflows/ci.yml; change both together.
+# The schemas and frontmatter script bodies below are shared verbatim with .github/workflows/static.yml; change both together.
+# GitHub runs the Markdown lint and the local link check through the shared lint workflow instead of the markdown and links jobs.
 # The three jobs share a stage, so they run concurrently.
 .static-base:
   stage: test
@@ -41,6 +42,69 @@ schemas:
         printf '%s\n' 'Tracked executable source, scripts/, tools/, and hooks/ are not permitted.' "$violations" >&2
         exit 1
       fi
+    - |
+      set -euo pipefail
+
+      authoring=full/schemas/authoring
+
+      fail() {
+        printf '%s\n' "$@" >&2
+        exit 1
+      }
+
+      phase() {
+        printf '== %s\n' "$1"
+      }
+
+      phase 'Version and provenance equality'
+      skill_metadata() {
+        local file="$1" field="$2"
+        awk -v field="$field" '
+          NR == 1 && $0 != "---" { exit 2 }
+          NR > 40 { exit 2 }
+          NR == 1 { next }
+          $0 == "---" { exit }
+          /^metadata:[[:space:]]*$/ { in_metadata = 1; next }
+          in_metadata && /^[^[:space:]]/ { in_metadata = 0 }
+          in_metadata && $0 ~ ("^  " field ":[[:space:]]*") { sub("^  " field ":[[:space:]]*", ""); gsub(/\042/, ""); print; found = 1; exit }
+          END { if (!found) exit 1 }
+        ' "$file"
+      }
+      expected_version=""
+      for variant in full; do
+        claude_manifest="$variant/.claude-plugin/plugin.json"
+        omp_manifest="$variant/.omp-plugin/plugin.json"
+        claude_name="$(jq -er '.name' "$claude_manifest")"
+        omp_name="$(jq -er '.name' "$omp_manifest")"
+        claude_version="$(jq -er '.version' "$claude_manifest")"
+        omp_version="$(jq -er '.version' "$omp_manifest")"
+        [[ "$claude_name" == "$omp_name" && "$claude_version" == "$omp_version" ]] || fail "Variant manifest mismatch: $variant"
+        [[ -z "$expected_version" || "$claude_version" == "$expected_version" ]] || fail "Variants must share one release version: $variant has $claude_version, expected $expected_version"
+        expected_version="$claude_version"
+        for catalog in .claude-plugin/marketplace.json .omp-plugin/marketplace.json; do
+          [[ "$(jq -er '.metadata.version' "$catalog")" == "$claude_version" ]] || fail "Marketplace version mismatch: $catalog $variant"
+          entry="$(jq -cer --arg source "./$variant" '[.plugins[] | select(.source == $source)] | if length == 1 then .[0] else error("expected exactly one plugin entry for " + $source) end' "$catalog")"
+          [[ "$(jq -er '.name' <<<"$entry")" == "$claude_name" && "$(jq -er '.version' <<<"$entry")" == "$claude_version" ]] || fail "Marketplace entry mismatch: $catalog $variant"
+        done
+        skill="$variant/skills/cad-flow/SKILL.md"
+        [[ -f "$skill" ]] || fail "Missing cad-flow skill for the $variant variant"
+        plugin="$(skill_metadata "$skill" plugin)" || fail "Missing metadata.plugin in $skill"
+        version="$(skill_metadata "$skill" version)" || fail "Missing metadata.version in $skill"
+        [[ "$plugin" == "$claude_name" && "$version" == "$claude_version" ]] || fail "cad-flow provenance mismatch: $skill"
+      done
+      phase 'Plugin-root license and notice equality'
+      for variant in full; do
+        cmp -s LICENSE "$variant/LICENSE" || fail "$variant/LICENSE differs from root LICENSE"
+        cmp -s NOTICE "$variant/NOTICE" || fail "$variant/NOTICE differs from root NOTICE"
+      done
+      phase 'Lite disclosure equality'
+      # cad-flow SKILL.md owns the line; the build-guide asset and the authoring schema carry it verbatim.
+      lite_disclosure="$(jq -er '.definitions.lite_disclosure.const' "$authoring/expected-obligations.schema.json")"
+      for variant in full; do
+        for file in "$variant/skills/cad-flow/SKILL.md" "$variant/skills/cad-release/assets/build-guide.md"; do
+          grep -Fq -- "$lite_disclosure" "$file" || fail "Lite disclosure line missing from $file: $lite_disclosure"
+        done
+      done
     - |
       set -euo pipefail
       shopt -s nullglob globstar extglob
@@ -256,9 +320,10 @@ schemas:
             template_count=$((template_count + 1))
           done
           ((template_count > 0)) || fail "No project templates in $template_root/hw"
-          validate_groups
         done
       done
+      # Both template trees validate together: one validator call per schema.
+      validate_groups
 
       phase 'Layout, material profiles, capability templates and stage assets (full schemas)'
       for variant in full; do
@@ -295,56 +360,6 @@ schemas:
 
       phase 'Expected obligations'
       validate_many "$authoring/expected-obligations.schema.json" examples/*/expected-obligations.yaml
-
-      phase 'Version and provenance equality'
-      skill_metadata() {
-        local file="$1" field="$2"
-        awk -v field="$field" '
-          NR == 1 && $0 != "---" { exit 2 }
-          NR > 40 { exit 2 }
-          NR == 1 { next }
-          $0 == "---" { exit }
-          /^metadata:[[:space:]]*$/ { in_metadata = 1; next }
-          in_metadata && /^[^[:space:]]/ { in_metadata = 0 }
-          in_metadata && $0 ~ ("^  " field ":[[:space:]]*") { sub("^  " field ":[[:space:]]*", ""); gsub(/\042/, ""); print; found = 1; exit }
-          END { if (!found) exit 1 }
-        ' "$file"
-      }
-      expected_version=""
-      for variant in full; do
-        claude_manifest="$variant/.claude-plugin/plugin.json"
-        omp_manifest="$variant/.omp-plugin/plugin.json"
-        claude_name="$(jq -er '.name' "$claude_manifest")"
-        omp_name="$(jq -er '.name' "$omp_manifest")"
-        claude_version="$(jq -er '.version' "$claude_manifest")"
-        omp_version="$(jq -er '.version' "$omp_manifest")"
-        [[ "$claude_name" == "$omp_name" && "$claude_version" == "$omp_version" ]] || fail "Variant manifest mismatch: $variant"
-        [[ -z "$expected_version" || "$claude_version" == "$expected_version" ]] || fail "Variants must share one release version: $variant has $claude_version, expected $expected_version"
-        expected_version="$claude_version"
-        for catalog in .claude-plugin/marketplace.json .omp-plugin/marketplace.json; do
-          [[ "$(jq -er '.metadata.version' "$catalog")" == "$claude_version" ]] || fail "Marketplace version mismatch: $catalog $variant"
-          entry="$(jq -cer --arg source "./$variant" '[.plugins[] | select(.source == $source)] | if length == 1 then .[0] else error("expected exactly one plugin entry for " + $source) end' "$catalog")"
-          [[ "$(jq -er '.name' <<<"$entry")" == "$claude_name" && "$(jq -er '.version' <<<"$entry")" == "$claude_version" ]] || fail "Marketplace entry mismatch: $catalog $variant"
-        done
-        skill="$variant/skills/cad-flow/SKILL.md"
-        [[ -f "$skill" ]] || fail "Missing cad-flow skill for the $variant variant"
-        plugin="$(skill_metadata "$skill" plugin)" || fail "Missing metadata.plugin in $skill"
-        version="$(skill_metadata "$skill" version)" || fail "Missing metadata.version in $skill"
-        [[ "$plugin" == "$claude_name" && "$version" == "$claude_version" ]] || fail "cad-flow provenance mismatch: $skill"
-      done
-      phase 'Plugin-root license and notice equality'
-      for variant in full; do
-        cmp -s LICENSE "$variant/LICENSE" || fail "$variant/LICENSE differs from root LICENSE"
-        cmp -s NOTICE "$variant/NOTICE" || fail "$variant/NOTICE differs from root NOTICE"
-      done
-      phase 'Lite disclosure equality'
-      # cad-flow SKILL.md owns the line; the build-guide asset and the authoring schema carry it verbatim.
-      lite_disclosure="$(jq -er '.definitions.lite_disclosure.const' "$authoring/expected-obligations.schema.json")"
-      for variant in full; do
-        for file in "$variant/skills/cad-flow/SKILL.md" "$variant/skills/cad-release/assets/build-guide.md"; do
-          grep -Fq -- "$lite_disclosure" "$file" || fail "Lite disclosure line missing from $file: $lite_disclosure"
-        done
-      done
 
       phase 'Regressions (full schemas)'
       regressions=examples/regressions
