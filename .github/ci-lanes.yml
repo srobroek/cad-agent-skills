@@ -4,7 +4,8 @@
 # Prose never feeds them: Markdown is linted by the markdown and frontmatter checks. The three always-on equality
 # checks (version, license, lite disclosure) need no validator and run on every change. Every other changed path
 # (schemas, fixtures, layout, manifests, workflows, this file) selects the lane, so an unmapped path runs the full set.
-# The last glob that matches a path wins: the hw trees are re-included because their layout check reads every file in them.
+# The last glob that matches a path wins: the hw trees and the fixture trees are re-included because their checks read every file in them,
+# whatever its extension (a Markdown file under regressions/invalid is a counted negative case).
 lanes:
   fixtures:
     paths:
@@ -16,6 +17,9 @@ lanes:
       - "!full/NOTICE"
       - "examples/*/hw/**"
       - "full/skills/cad-record/assets/project-template*/hw/**"
+      - "examples/regressions/{valid,invalid}/**"
+      - "full/schemas/authoring/fixtures/**"
+      - "full/skills/cad-record/assets/contract-fixtures/**"
 # The merge queue, nightly, manual and push runs validate everything.
 force:
   merge_group: all

@@ -2,7 +2,7 @@
 ---
 # Thin caller of sjors-agentic/ci-workflows plus the repository's own static checks (static.yml).
 # This is a public repository: every job runs GitHub-hosted, on ubuntu-latest except static.yml's schemas job (arm64).
-# The required status check is "ci-gate / verdict". The merge queue runs the full suite (.github/ci-lanes.yml force).
+# The gate is "ci-gate / verdict". The merge queue runs the full suite (.github/ci-lanes.yml force).
 # Nightly runs the same static checks and the full security scans (nightly.yml).
 name: ci
 
@@ -11,6 +11,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     types: [checks_requested]
+  # Release-candidate tags (<prefix>vX.Y.Z-rc.N, the shared ci-workflows convention) run the full suite on the tagged commit.
+  push:
+    tags: ["**-rc.*"]
   workflow_dispatch:
 
 permissions: {}
@@ -54,7 +57,7 @@ jobs:
     with:
       sarif: false
 
-  # The only required check. It fails on a draft and unless every job above succeeded.
+  # The gate job. It fails on a draft and unless every job above succeeded.
   ci-gate:
     if: ${{ always() }}
     needs: [static, security, supply-chain, secrets]
