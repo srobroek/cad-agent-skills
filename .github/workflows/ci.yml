@@ -1,7 +1,7 @@
 # Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 ---
 # Thin caller of sjors-agentic/ci-workflows plus the repository's own static checks (static.yml).
-# This is a public repository: every job runs GitHub-hosted on ubuntu-latest.
+# This is a public repository: every job runs GitHub-hosted, on ubuntu-latest except static.yml's schemas job (arm64).
 # The required status check is "ci-gate / verdict". The merge queue runs the full suite (.github/ci-lanes.yml force).
 # Nightly runs the same static checks and the full security scans (nightly.yml).
 name: ci

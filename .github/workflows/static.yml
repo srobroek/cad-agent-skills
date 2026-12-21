@@ -14,7 +14,9 @@ permissions: {}
 jobs:
   schemas:
     name: Inventory, plan and schemas
-    runs-on: ubuntu-latest
+    # Stays on the hosted arm64 runner (the pinned uv is the aarch64 build): the validator phases took 33 s there (base run
+    # 50705635799) and 63-64 s on ubuntu-latest (PR 25, attempts 1 and 2).
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
     timeout-minutes: 15
@@ -125,11 +127,11 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --silent --show-error \
-            https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-unknown-linux-gnu.tar.gz \
+            https://github.com/astral-sh/uv/releases/download/0.13.7/uv-aarch64-unknown-linux-gnu.tar.gz \
             --output /tmp/uv.tar.gz
-          echo "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83  /tmp/uv.tar.gz" | sha256sum --check
+          echo "71279f8d3c67241e807b9d8db872d1bf541579fb9f08b7d1eb1682196d1e57dc  /tmp/uv.tar.gz" | sha256sum --check
           mkdir /tmp/uv
-          tar -xzf /tmp/uv.tar.gz --strip-components=1 -C /tmp/uv uv-x86_64-unknown-linux-gnu/uv
+          tar -xzf /tmp/uv.tar.gz --strip-components=1 -C /tmp/uv uv-aarch64-unknown-linux-gnu/uv
           sudo install -m 0755 /tmp/uv/uv /usr/local/bin/uv
 
       - name: Install pinned JSON Schema validator
