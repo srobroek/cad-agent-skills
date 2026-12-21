@@ -141,3 +141,4 @@ Jaccard per stage, and same outcome (share).
 4. Report the decision with both result tables, the harnesses covered, the run log and every rerun with its cause.
 
 Harnesses not run are listed as not covered; the decision covers only the harnesses run.
+
