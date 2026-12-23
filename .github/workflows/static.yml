@@ -32,7 +32,7 @@ jobs:
       # and on every merge-queue, nightly, manual and push run. The checks below it always run.
       - name: Plan
         id: plan
-        uses: sjors-agentic/ci-workflows/actions/plan@0f5f5fbb3b1534fb94e4a5f83448cceb44d39c44 # v3.4.0
+        uses: sjors-agentic/ci-workflows/actions/plan@e8f08c94d8e81f04adef68b00203fc6ef20312a6 # v3.5.0
         with:
           contracts: none
 
@@ -537,7 +537,7 @@ jobs:
   lint:
     permissions:
       contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@0f5f5fbb3b1534fb94e4a5f83448cceb44d39c44 # v3.4.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@e8f08c94d8e81f04adef68b00203fc6ef20312a6 # v3.5.0
     with:
       parts: '["config","markdown","links"]'
       parts-config: '{"links": {"online": "never"}}'
