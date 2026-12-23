@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@e8f08c94d8e81f04adef68b00203fc6ef20312a6 # v3.5.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@eb63735ff426eb8373feadb52f2de828c5398242 # v3.5.2
     with:
       sarif: false
       cache: true
@@ -44,7 +44,7 @@ jobs:
     if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     permissions:
       contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@e8f08c94d8e81f04adef68b00203fc6ef20312a6 # v3.5.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@eb63735ff426eb8373feadb52f2de828c5398242 # v3.5.2
     with:
       # The queue audits in full: in auto mode a group with no dependency file audits nothing.
       mode: ${{ github.event_name == 'merge_group' && 'full' || 'auto' }}
@@ -55,7 +55,7 @@ jobs:
     if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     permissions:
       contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@e8f08c94d8e81f04adef68b00203fc6ef20312a6 # v3.5.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@eb63735ff426eb8373feadb52f2de828c5398242 # v3.5.2
     with:
       sarif: false
 
@@ -64,7 +64,7 @@ jobs:
     if: ${{ always() }}
     needs: [static, security, supply-chain, secrets]
     permissions: {}
-    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@e8f08c94d8e81f04adef68b00203fc6ef20312a6 # v3.5.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@eb63735ff426eb8373feadb52f2de828c5398242 # v3.5.2
     with:
       needs: ${{ toJSON(needs) }}
       plan-adapter: none
