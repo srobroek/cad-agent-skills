@@ -30,39 +30,26 @@ jobs:
       contents: read
     uses: ./.github/workflows/static.yml
 
-  security:
+  # security, supply-chain and secrets-scan are the three parts of one job (docs/static-checks.md): one runner and one setup.
+  static-checks:
     if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     permissions:
       contents: read
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
-    with:
-      sarif: false
-      cache: true
-
-  supply-chain:
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
-    permissions:
-      contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     with:
       # The queue audits in full: in auto mode a group with no dependency file audits nothing.
-      mode: ${{ github.event_name == 'merge_group' && 'full' || 'auto' }}
-      sarif: false
-      cache: true
-
-  secrets:
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
-    permissions:
-      contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
-    with:
-      sarif: false
+      supply-chain-mode: ${{ github.event_name == 'merge_group' && 'full' || 'auto' }}
+      supply-chain-sarif: false
+      supply-chain-cache: true
+      security-sarif: false
+      security-cache: true
+      secrets-scan-sarif: false
 
   # The gate job. It fails on a draft and unless every job above succeeded.
   ci-gate:
     if: ${{ always() }}
-    needs: [static, security, supply-chain, secrets]
+    needs: [static, static-checks]
     permissions: {}
     uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     with:

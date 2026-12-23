@@ -24,31 +24,21 @@ jobs:
       contents: read
     uses: ./.github/workflows/static.yml
 
-  supply-chain:
-    permissions:
-      contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
-    with:
-      mode: full
-      zizmor-online: true # the online audits cost REST calls: nightly only
-      sarif: true
-      cache: true
-
-  security:
+  # supply-chain, security and secrets-scan are the three parts of one job (docs/static-checks.md). The SARIF
+  # artifacts keep their names, so sarif-upload below is unchanged.
+  static-checks:
     permissions:
       contents: read
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     with:
-      sarif: true
-      cache: true
-
-  secrets:
-    permissions:
-      contents: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
-    with:
-      sarif: true
+      supply-chain-mode: full
+      supply-chain-zizmor-online: true # the online audits cost REST calls: nightly only
+      supply-chain-sarif: true
+      supply-chain-cache: true
+      security-sarif: true
+      security-cache: true
+      secrets-scan-sarif: true
 
   codeql:
     permissions:
@@ -61,7 +51,7 @@ jobs:
       cache: true
 
   sarif-upload:
-    needs: [supply-chain, security, secrets]
+    needs: [static-checks]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
