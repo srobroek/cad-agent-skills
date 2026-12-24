@@ -543,3 +543,5 @@ jobs:
       parts-config: '{"links": {"online": "never"}}'
       config: '{"exclude": "archive/**,**/fixtures/**,**/node_modules/**,examples/**,full/**"}'
       cache: true
+      # Warn only (no hygiene-enforce). The repository holds no source code, so every check skips.
+      hygiene: all
