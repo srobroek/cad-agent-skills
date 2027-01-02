@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@3a824314def9799e7e9aced630590e0cea259900 # v3.16.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@0afe7fd5da17eb7f48666ba4213c7e3a5c7031af # v3.18.0
     with:
       supply-chain-mode: full
       supply-chain-zizmor-online: true # the online audits cost REST calls: nightly only
@@ -45,7 +45,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/codeql.yml@3a824314def9799e7e9aced630590e0cea259900 # v3.16.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/codeql.yml@0afe7fd5da17eb7f48666ba4213c7e3a5c7031af # v3.18.0
     with:
       languages: '["actions"]'
       cache: true
@@ -67,7 +67,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: sjors-agentic/ci-workflows/.github/workflows/sarif-upload.yml@3a824314def9799e7e9aced630590e0cea259900 # v3.16.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/sarif-upload.yml@0afe7fd5da17eb7f48666ba4213c7e3a5c7031af # v3.18.0
     with:
       artifact-name: ${{ matrix.artifact }}
       category-prefix: ${{ matrix.category }}
